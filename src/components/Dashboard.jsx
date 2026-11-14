@@ -117,7 +117,7 @@ const Dashboard = () => {
     }
     const sair = () => {
     localStorage.removeItem("token");
-    navigate("/login");
+    navigate("/");
 };
 
     const cards = [
