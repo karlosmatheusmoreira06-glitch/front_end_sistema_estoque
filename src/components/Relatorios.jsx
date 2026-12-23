@@ -8,6 +8,7 @@ import {
     Calendar,
     ClipboardList,
     DollarSign,
+    FileDown,
     Package,
     RefreshCw,
     ShoppingCart,
@@ -91,6 +92,7 @@ const Relatorios = () => {
     const [relatorio, setRelatorio] = useState(null);
     const [carregando, setCarregando] = useState(true);
     const [erro, setErro] = useState("");
+    const [gerandoPdf, setGerandoPdf] = useState(false);
 
     const [financeiro, setFinanceiro] = useState(null);
     const [carregandoFinanceiro, setCarregandoFinanceiro] = useState(true);
@@ -222,6 +224,73 @@ const Relatorios = () => {
         carregarRelatorio(dataInicio, dataFim);
     };
 
+    const baixarPdfRelatorio = async () => {
+        if (!token) {
+            navigate("/login");
+            return;
+        }
+
+        if (!dataInicio || !dataFim) {
+            setErro("Informe a data inicial e a data final.");
+            return;
+        }
+
+        if (dataInicio > dataFim) {
+            setErro("A data inicial não pode ser maior que a data final.");
+            return;
+        }
+
+        setGerandoPdf(true);
+        setErro("");
+
+        try {
+            const params = new URLSearchParams({
+                data_inicio: dataInicio,
+                data_fim: dataFim
+            });
+
+            const resposta = await fetch(`${API_URL}/pdf?${params.toString()}`, {
+                method: "GET",
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            });
+
+            if (resposta.status === 401) {
+                tratarNaoAutorizado();
+                return;
+            }
+
+            if (!resposta.ok) {
+                let mensagem = "Não foi possível gerar o PDF do relatório.";
+                try {
+                    const dados = await resposta.json();
+                    mensagem = dados.mensagem || mensagem;
+                } catch {
+                    // resposta sem JSON: mantém a mensagem padrão
+                }
+                throw new Error(mensagem);
+            }
+
+            const blob = await resposta.blob();
+            const url = URL.createObjectURL(blob);
+
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `relatorio-${dataInicio}-a-${dataFim}.pdf`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+
+            URL.revokeObjectURL(url);
+        } catch (error) {
+            console.error("Erro ao gerar PDF do relatório:", error);
+            setErro(error.message || "Erro ao gerar o PDF do relatório.");
+        } finally {
+            setGerandoPdf(false);
+        }
+    };
+
     const aplicarPeriodo = (dias) => {
         const hoje = new Date();
         const inicio = new Date(hoje);
@@ -328,6 +397,16 @@ const Relatorios = () => {
                         no período escolhido.
                     </p>
                 </div>
+
+                <button
+                    type="button"
+                    className="btn-primary relatorios-pdf-btn"
+                    onClick={baixarPdfRelatorio}
+                    disabled={gerandoPdf || carregando}
+                >
+                    <FileDown size={16} aria-hidden="true" />
+                    {gerandoPdf ? "Gerando PDF..." : "Gerar Relatório em PDF"}
+                </button>
             </div>
 
             <form className="relatorios-filtros" onSubmit={gerarRelatorio}>
