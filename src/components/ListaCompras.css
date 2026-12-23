@@ -110,6 +110,21 @@
     font-size: 14px;
 }
 
+/* ===== MENSAGEM DE SUCESSO ===== */
+
+.lista-compras-sucesso {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 20px;
+    padding: 12px 16px;
+    border: 1px solid #bbf7d0;
+    border-radius: 12px;
+    background: #f0fdf4;
+    color: #15803d;
+    font-size: 14px;
+}
+
 /* ===== RESUMO ===== */
 
 .lista-compras-resumo {
@@ -225,6 +240,49 @@
 
 .lista-compras-tabela td a:hover {
     text-decoration: underline;
+}
+
+/* ===== HISTÓRICO DE LISTAS SALVAS ===== */
+
+.lista-compras-historico {
+    margin-top: 24px;
+}
+
+.lista-compras-historico .lista-compras-card-cabecalho {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.lista-compras-container .btn-pequeno {
+    min-height: 32px;
+    padding: 6px 10px;
+    font-size: 12px;
+}
+
+.lista-compras-historico-acoes {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.lista-compras-status-enviada {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.lista-compras-status-salva {
+    background: #e0e7ff;
+    color: #3730a3;
+}
+
+.lista-compras-data-envio {
+    display: block;
+    margin-top: 4px;
+    color: #64748b;
+    font-size: 11px;
 }
 
 /* ===== CAMPO DE QUANTIDADE A COMPRAR ===== */

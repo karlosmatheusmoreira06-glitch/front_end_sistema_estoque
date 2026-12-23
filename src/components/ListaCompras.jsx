@@ -1,17 +1,36 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { RefreshCw, FileDown, AlertTriangle, ShoppingCart } from "lucide-react";
+import {
+    RefreshCw,
+    FileDown,
+    AlertTriangle,
+    ShoppingCart,
+    CheckCircle2,
+    Send
+} from "lucide-react";
 
 import BotaoVoltar from "./BotaoVoltar";
 import "./ListaCompras.css";
 
 const API_URL = "https://sistema-estoque-resourcify.onrender.com/itens";
+const LISTAS_URL = "https://sistema-estoque-resourcify.onrender.com/listas-compras";
 
 const formatarNumero = (valor) =>
     Number(valor || 0).toLocaleString("pt-BR", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
     });
+
+const formatarDataHora = (valor) => {
+    if (!valor) {
+        return "-";
+    }
+    const data = new Date(valor);
+    if (Number.isNaN(data.getTime())) {
+        return "-";
+    }
+    return data.toLocaleString("pt-BR");
+};
 
 const ListaCompras = () => {
     const navigate = useNavigate();
@@ -24,7 +43,12 @@ const ListaCompras = () => {
     const [quantidades, setQuantidades] = useState({});
     const [carregando, setCarregando] = useState(true);
     const [erro, setErro] = useState("");
+    const [mensagemSucesso, setMensagemSucesso] = useState("");
     const [gerandoPdf, setGerandoPdf] = useState(false);
+
+    const [listasSalvas, setListasSalvas] = useState([]);
+    const [carregandoHistorico, setCarregandoHistorico] = useState(true);
+    const [processandoListaId, setProcessandoListaId] = useState(null);
 
     const tratarNaoAutorizado = useCallback(() => {
         localStorage.removeItem("token");
@@ -80,9 +104,45 @@ const ListaCompras = () => {
         }
     }, [navigate, token, tratarNaoAutorizado]);
 
+    const carregarHistorico = useCallback(async () => {
+        if (!token) {
+            return;
+        }
+
+        setCarregandoHistorico(true);
+
+        try {
+            const resposta = await fetch(LISTAS_URL, {
+                method: "GET",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "application/json"
+                }
+            });
+
+            if (resposta.status === 401) {
+                tratarNaoAutorizado();
+                return;
+            }
+
+            if (!resposta.ok) {
+                throw new Error("Não foi possível carregar as listas salvas.");
+            }
+
+            const dados = await resposta.json();
+            setListasSalvas(Array.isArray(dados) ? dados : []);
+        } catch (error) {
+            console.error("Erro ao carregar histórico de listas:", error);
+            setErro(error.message || "Erro ao carregar as listas salvas.");
+        } finally {
+            setCarregandoHistorico(false);
+        }
+    }, [navigate, token, tratarNaoAutorizado]);
+
     useEffect(() => {
         carregarLista();
-    }, [carregarLista]);
+        carregarHistorico();
+    }, [carregarLista, carregarHistorico]);
 
     const alterarQuantidade = (id, valor) => {
         setQuantidades((anteriores) => ({
@@ -95,6 +155,43 @@ const ListaCompras = () => {
         (item) => Number(quantidades[item.id]) > 0
     ).length;
 
+    const baixarPdfListaSalva = async (id) => {
+        const resposta = await fetch(`${LISTAS_URL}/${id}/pdf`, {
+            method: "GET",
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
+
+        if (resposta.status === 401) {
+            tratarNaoAutorizado();
+            throw new Error("Sua sessão expirou. Faça login novamente.");
+        }
+
+        if (!resposta.ok) {
+            let mensagem = "Não foi possível gerar o PDF.";
+            try {
+                const dados = await resposta.json();
+                mensagem = dados.mensagem || mensagem;
+            } catch {
+                // resposta sem JSON: mantém a mensagem padrão
+            }
+            throw new Error(mensagem);
+        }
+
+        const blob = await resposta.blob();
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `lista-de-compras-${id}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        URL.revokeObjectURL(url);
+    };
+
     const salvarEGerarPdf = async () => {
         if (!token) {
             navigate("/login");
@@ -102,6 +199,7 @@ const ListaCompras = () => {
         }
 
         setErro("");
+        setMensagemSucesso("");
 
         const itensParaEnviar = lista.itens.map((item) => ({
             id: item.id,
@@ -127,7 +225,7 @@ const ListaCompras = () => {
         setGerandoPdf(true);
 
         try {
-            const resposta = await fetch(`${API_URL}/lista-compras/pdf`, {
+            const resposta = await fetch(LISTAS_URL, {
                 method: "POST",
                 headers: {
                     Authorization: `Bearer ${token}`,
@@ -142,7 +240,7 @@ const ListaCompras = () => {
             }
 
             if (!resposta.ok) {
-                let mensagem = "Não foi possível gerar o PDF.";
+                let mensagem = "Não foi possível salvar a lista de compras.";
                 try {
                     const dados = await resposta.json();
                     mensagem = dados.mensagem || mensagem;
@@ -152,22 +250,75 @@ const ListaCompras = () => {
                 throw new Error(mensagem);
             }
 
-            const blob = await resposta.blob();
-            const url = URL.createObjectURL(blob);
+            const listaSalva = await resposta.json();
 
-            const link = document.createElement("a");
-            link.href = url;
-            link.download = "lista-de-compras.pdf";
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
+            await baixarPdfListaSalva(listaSalva.id);
 
-            URL.revokeObjectURL(url);
+            setMensagemSucesso(
+                `Lista #${listaSalva.id} salva e PDF gerado com sucesso.`
+            );
+
+            await carregarHistorico();
         } catch (error) {
-            console.error("Erro ao gerar PDF:", error);
-            setErro(error.message || "Erro ao gerar o PDF da lista de compras.");
+            console.error("Erro ao salvar lista/gerar PDF:", error);
+            setErro(error.message || "Erro ao salvar a lista de compras.");
         } finally {
             setGerandoPdf(false);
+        }
+    };
+
+    const baixarPdfSalvo = async (id) => {
+        setErro("");
+        setProcessandoListaId(id);
+
+        try {
+            await baixarPdfListaSalva(id);
+        } catch (error) {
+            console.error("Erro ao baixar PDF da lista salva:", error);
+            setErro(error.message || "Erro ao baixar o PDF da lista.");
+        } finally {
+            setProcessandoListaId(null);
+        }
+    };
+
+    const enviarAoFinanceiro = async (id) => {
+        setErro("");
+        setMensagemSucesso("");
+        setProcessandoListaId(id);
+
+        try {
+            const resposta = await fetch(`${LISTAS_URL}/${id}/status`, {
+                method: "PATCH",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ status: "ENVIADA_AO_FINANCEIRO" })
+            });
+
+            if (resposta.status === 401) {
+                tratarNaoAutorizado();
+                return;
+            }
+
+            if (!resposta.ok) {
+                let mensagem = "Não foi possível atualizar o status da lista.";
+                try {
+                    const dados = await resposta.json();
+                    mensagem = dados.mensagem || mensagem;
+                } catch {
+                    // resposta sem JSON: mantém a mensagem padrão
+                }
+                throw new Error(mensagem);
+            }
+
+            setMensagemSucesso(`Lista #${id} marcada como enviada ao financeiro.`);
+            await carregarHistorico();
+        } catch (error) {
+            console.error("Erro ao enviar lista ao financeiro:", error);
+            setErro(error.message || "Erro ao enviar a lista ao financeiro.");
+        } finally {
+            setProcessandoListaId(null);
         }
     };
 
@@ -183,7 +334,7 @@ const ListaCompras = () => {
 
                     <p>
                         Itens com estoque baixo que precisam ser repostos.
-                        Ajuste a quantidade a comprar de cada item e gere o PDF
+                        Ajuste a quantidade a comprar, salve a lista e gere o PDF
                         para enviar ao financeiro.
                     </p>
                 </div>
@@ -210,7 +361,7 @@ const ListaCompras = () => {
                         }
                     >
                         <FileDown size={16} aria-hidden="true" />
-                        {gerandoPdf ? "Gerando PDF..." : "Salvar e gerar PDF"}
+                        {gerandoPdf ? "Salvando..." : "Salvar e gerar PDF"}
                     </button>
                 </div>
 
@@ -220,6 +371,13 @@ const ListaCompras = () => {
                 <div className="lista-compras-erro">
                     <AlertTriangle size={18} aria-hidden="true" />
                     <span>{erro}</span>
+                </div>
+            )}
+
+            {mensagemSucesso && (
+                <div className="lista-compras-sucesso">
+                    <CheckCircle2 size={18} aria-hidden="true" />
+                    <span>{mensagemSucesso}</span>
                 </div>
             )}
 
@@ -334,6 +492,139 @@ const ListaCompras = () => {
                                         </td>
                                     </tr>
                                 ))}
+                            </tbody>
+                        </table>
+                    </div>
+
+                )}
+
+            </div>
+
+            <div className="lista-compras-card lista-compras-historico">
+
+                <div className="lista-compras-card-cabecalho">
+                    <div>
+                        <h2>Listas salvas</h2>
+                        <span>
+                            {listasSalvas.length}{" "}
+                            {listasSalvas.length === 1 ? "lista" : "listas"}
+                        </span>
+                    </div>
+
+                    <button
+                        type="button"
+                        className="btn-secondary btn-pequeno"
+                        onClick={carregarHistorico}
+                        disabled={carregandoHistorico}
+                    >
+                        <RefreshCw size={14} aria-hidden="true" />
+                        Atualizar
+                    </button>
+                </div>
+
+                {carregandoHistorico ? (
+
+                    <div className="lista-compras-vazio">
+                        Carregando listas salvas...
+                    </div>
+
+                ) : listasSalvas.length === 0 ? (
+
+                    <div className="lista-compras-vazio">
+                        Nenhuma lista salva ainda.
+                    </div>
+
+                ) : (
+
+                    <div className="lista-compras-tabela-container">
+                        <table className="lista-compras-tabela">
+                            <thead>
+                                <tr>
+                                    <th>Lista</th>
+                                    <th>Data</th>
+                                    <th>Itens</th>
+                                    <th>Salva por</th>
+                                    <th>Status</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {listasSalvas.map((listaSalva) => {
+                                    const enviada =
+                                        listaSalva.status === "ENVIADA_AO_FINANCEIRO";
+
+                                    return (
+                                        <tr key={listaSalva.id}>
+                                            <td>
+                                                <strong>#{listaSalva.id}</strong>
+                                            </td>
+
+                                            <td>
+                                                {formatarDataHora(listaSalva.data_criacao)}
+                                            </td>
+
+                                            <td>{listaSalva.total_itens}</td>
+
+                                            <td>
+                                                {listaSalva.usuario_nome || "-"}
+                                            </td>
+
+                                            <td>
+                                                <span
+                                                    className={`lista-compras-status ${
+                                                        enviada
+                                                            ? "lista-compras-status-enviada"
+                                                            : "lista-compras-status-salva"
+                                                    }`}
+                                                >
+                                                    {enviada
+                                                        ? "Enviada ao financeiro"
+                                                        : "Salva"}
+                                                </span>
+                                                {enviada && listaSalva.data_envio_financeiro && (
+                                                    <small className="lista-compras-data-envio">
+                                                        em {formatarDataHora(listaSalva.data_envio_financeiro)}
+                                                    </small>
+                                                )}
+                                            </td>
+
+                                            <td>
+                                                <div className="lista-compras-historico-acoes">
+                                                    <button
+                                                        type="button"
+                                                        className="btn-secondary btn-pequeno"
+                                                        onClick={() =>
+                                                            baixarPdfSalvo(listaSalva.id)
+                                                        }
+                                                        disabled={
+                                                            processandoListaId === listaSalva.id
+                                                        }
+                                                    >
+                                                        <FileDown size={14} aria-hidden="true" />
+                                                        PDF
+                                                    </button>
+
+                                                    {!enviada && (
+                                                        <button
+                                                            type="button"
+                                                            className="btn-primary btn-pequeno"
+                                                            onClick={() =>
+                                                                enviarAoFinanceiro(listaSalva.id)
+                                                            }
+                                                            disabled={
+                                                                processandoListaId === listaSalva.id
+                                                            }
+                                                        >
+                                                            <Send size={14} aria-hidden="true" />
+                                                            Enviar ao financeiro
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
                             </tbody>
                         </table>
                     </div>
