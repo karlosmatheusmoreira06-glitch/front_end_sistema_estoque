@@ -41,6 +41,13 @@ font-size: 14px;
 line-height: 1.6;
 }
 
+.itens-header-acoes {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
 /* ===== BOTÕES PRINCIPAIS ===== */
 
 .itens-container .btn-primary,

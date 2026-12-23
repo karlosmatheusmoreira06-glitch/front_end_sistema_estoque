@@ -438,15 +438,24 @@ const Itens = () => {
                     </p>
                 </div>
 
-                <button
-                    className="btn-primary"
-                    onClick={() => {
-                        limparFormulario();
-                        setMostrarFormulario(true);
-                    }}
-                >
-                    + Cadastrar item
-                </button>
+                <div className="itens-header-acoes">
+                    <button
+                        className="btn-secondary"
+                        onClick={() => navigate("/lista-compras")}
+                    >
+                        Lista de compras
+                    </button>
+
+                    <button
+                        className="btn-primary"
+                        onClick={() => {
+                            limparFormulario();
+                            setMostrarFormulario(true);
+                        }}
+                    >
+                        + Cadastrar item
+                    </button>
+                </div>
 
             </div>
 

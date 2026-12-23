@@ -7,6 +7,7 @@ import Itens from "./components/Itens";
 import Movimentacoes from "./components/Movimentacoes";
 import Dashboard from "./components/Dashboard";
 import Home from "./components/Home";
+import ListaCompras from "./components/ListaCompras";
 
 function App() {
 
@@ -23,6 +24,7 @@ function App() {
                 <Route path="/itens" element = {<Itens/>}/>
                 <Route path="/movimentacoes" element ={<Movimentacoes/>}/>
                 <Route path="/dashboard" element = {<Dashboard/>}/>
+                <Route path="/lista-compras" element = {<ListaCompras/>}/>
             </Routes>
         </BrowserRouter>
       
