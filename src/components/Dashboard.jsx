@@ -7,7 +7,8 @@ import {
     ArrowDownCircle,
     ArrowUpCircle,
     AlertCircle,
-    ShoppingCart
+    ShoppingCart,
+    BarChart3
 } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -356,6 +357,13 @@ const Dashboard = () => {
                 <ShoppingCart size={18} aria-hidden="true" />
             </span>
             Lista de Compras
+        </Link>
+
+        <Link to="/relatorios" className="dashboard-link">
+            <span>
+                <BarChart3 size={18} aria-hidden="true" />
+            </span>
+            Relatórios
         </Link>
 
     </nav>
