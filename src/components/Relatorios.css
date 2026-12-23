@@ -239,6 +239,103 @@
     color: #6d28d9;
 }
 
+.relatorios-icone-laranja {
+    background: #ffedd5;
+    color: #c2410c;
+}
+
+/* ===== FINANCEIRO (DENTRO DE RELATÓRIOS) ===== */
+
+.relatorios-financeiro {
+    margin-top: 34px;
+    padding-top: 28px;
+    border-top: 2px solid #e2e8f0;
+}
+
+.relatorios-financeiro-cabecalho {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.relatorios-financeiro-cabecalho h2 {
+    margin: 0 0 6px;
+    color: #172033;
+    font-size: 23px;
+    font-weight: 750;
+}
+
+.relatorios-financeiro-cabecalho p {
+    max-width: 640px;
+    margin: 0;
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.relatorios-financeiro .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 9px 15px;
+    border: 1px solid #dbe3ef;
+    border-radius: 9px;
+    background: #ffffff;
+    color: #334155;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.relatorios-financeiro .btn-secondary:hover:not(:disabled) {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+}
+
+.relatorios-financeiro .btn-secondary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.relatorios-financeiro-cabecalho-lista {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.relatorios-financeiro-lista-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 38px;
+    padding: 8px 14px;
+    border: none;
+    border-radius: 9px;
+    background: #2563eb;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.2s ease;
+}
+
+.relatorios-financeiro-lista-btn:hover {
+    background: #1d4ed8;
+}
+
 .relatorios-resumo-card p {
     margin: 0 0 6px;
     color: #64748b;

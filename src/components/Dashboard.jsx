@@ -366,13 +366,6 @@ const Dashboard = () => {
             Relatórios
         </Link>
 
-        <Link to="/financeiro" className="dashboard-link">
-            <span>
-                <Wallet size={18} aria-hidden="true" />
-            </span>
-            Financeiro
-        </Link>
-
     </nav>
 
     <div className="dashboard-menu-rodape">
