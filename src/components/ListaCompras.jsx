@@ -7,12 +7,6 @@ import "./ListaCompras.css";
 
 const API_URL = "https://sistema-estoque-resourcify.onrender.com/itens";
 
-const formatarMoeda = (valor) =>
-    Number(valor || 0).toLocaleString("pt-BR", {
-        style: "currency",
-        currency: "BRL"
-    });
-
 const formatarNumero = (valor) =>
     Number(valor || 0).toLocaleString("pt-BR", {
         minimumFractionDigits: 2,
@@ -25,12 +19,12 @@ const ListaCompras = () => {
 
     const [lista, setLista] = useState({
         total_itens: 0,
-        valor_total_estimado: 0,
         itens: []
     });
+    const [quantidades, setQuantidades] = useState({});
     const [carregando, setCarregando] = useState(true);
     const [erro, setErro] = useState("");
-    const [baixandoPdf, setBaixandoPdf] = useState(false);
+    const [gerandoPdf, setGerandoPdf] = useState(false);
 
     const tratarNaoAutorizado = useCallback(() => {
         localStorage.removeItem("token");
@@ -65,12 +59,19 @@ const ListaCompras = () => {
             }
 
             const dados = await resposta.json();
+            const itens = Array.isArray(dados.itens) ? dados.itens : [];
 
             setLista({
-                total_itens: Number(dados.total_itens || 0),
-                valor_total_estimado: Number(dados.valor_total_estimado || 0),
-                itens: Array.isArray(dados.itens) ? dados.itens : []
+                total_itens: Number(dados.total_itens || itens.length),
+                itens
             });
+
+            // Preenche a quantidade a comprar com a sugestão (mínimo - atual).
+            const quantidadesIniciais = {};
+            for (const item of itens) {
+                quantidadesIniciais[item.id] = String(item.quantidade_sugerida ?? "");
+            }
+            setQuantidades(quantidadesIniciais);
         } catch (error) {
             console.error("Erro ao carregar lista de compras:", error);
             setErro(error.message || "Erro ao carregar a lista de compras.");
@@ -83,20 +84,56 @@ const ListaCompras = () => {
         carregarLista();
     }, [carregarLista]);
 
-    const baixarPdf = async () => {
+    const alterarQuantidade = (id, valor) => {
+        setQuantidades((anteriores) => ({
+            ...anteriores,
+            [id]: valor
+        }));
+    };
+
+    const itensSelecionados = lista.itens.filter(
+        (item) => Number(quantidades[item.id]) > 0
+    ).length;
+
+    const salvarEGerarPdf = async () => {
         if (!token) {
             navigate("/login");
             return;
         }
 
-        setBaixandoPdf(true);
+        setErro("");
+
+        const itensParaEnviar = lista.itens.map((item) => ({
+            id: item.id,
+            quantidade_compra: Number(quantidades[item.id] ?? 0)
+        }));
+
+        const quantidadeInvalida = itensParaEnviar.some(
+            (item) =>
+                !Number.isFinite(item.quantidade_compra) ||
+                item.quantidade_compra < 0
+        );
+
+        if (quantidadeInvalida) {
+            setErro("Informe quantidades de compra válidas (zero ou positivas).");
+            return;
+        }
+
+        if (!itensParaEnviar.some((item) => item.quantidade_compra > 0)) {
+            setErro("Informe a quantidade de compra de pelo menos um item.");
+            return;
+        }
+
+        setGerandoPdf(true);
 
         try {
             const resposta = await fetch(`${API_URL}/lista-compras/pdf`, {
-                method: "GET",
+                method: "POST",
                 headers: {
-                    Authorization: `Bearer ${token}`
-                }
+                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ itens: itensParaEnviar })
             });
 
             if (resposta.status === 401) {
@@ -105,7 +142,14 @@ const ListaCompras = () => {
             }
 
             if (!resposta.ok) {
-                throw new Error("Não foi possível gerar o PDF.");
+                let mensagem = "Não foi possível gerar o PDF.";
+                try {
+                    const dados = await resposta.json();
+                    mensagem = dados.mensagem || mensagem;
+                } catch {
+                    // resposta sem JSON: mantém a mensagem padrão
+                }
+                throw new Error(mensagem);
             }
 
             const blob = await resposta.blob();
@@ -120,10 +164,10 @@ const ListaCompras = () => {
 
             URL.revokeObjectURL(url);
         } catch (error) {
-            console.error("Erro ao baixar PDF:", error);
-            setErro(error.message || "Erro ao baixar o PDF da lista de compras.");
+            console.error("Erro ao gerar PDF:", error);
+            setErro(error.message || "Erro ao gerar o PDF da lista de compras.");
         } finally {
-            setBaixandoPdf(false);
+            setGerandoPdf(false);
         }
     };
 
@@ -138,8 +182,9 @@ const ListaCompras = () => {
                     <h1>Lista de Compras</h1>
 
                     <p>
-                        Itens com estoque baixo que precisam ser repostos,
-                        com base no estoque mínimo cadastrado.
+                        Itens com estoque baixo que precisam ser repostos.
+                        Ajuste a quantidade a comprar de cada item e gere o PDF
+                        para enviar ao financeiro.
                     </p>
                 </div>
 
@@ -148,7 +193,7 @@ const ListaCompras = () => {
                         type="button"
                         className="btn-secondary"
                         onClick={carregarLista}
-                        disabled={carregando}
+                        disabled={carregando || gerandoPdf}
                     >
                         <RefreshCw size={16} aria-hidden="true" />
                         Atualizar
@@ -157,11 +202,15 @@ const ListaCompras = () => {
                     <button
                         type="button"
                         className="btn-primary"
-                        onClick={baixarPdf}
-                        disabled={baixandoPdf || carregando}
+                        onClick={salvarEGerarPdf}
+                        disabled={
+                            carregando ||
+                            gerandoPdf ||
+                            lista.itens.length === 0
+                        }
                     >
                         <FileDown size={16} aria-hidden="true" />
-                        {baixandoPdf ? "Gerando PDF..." : "Baixar PDF"}
+                        {gerandoPdf ? "Gerando PDF..." : "Salvar e gerar PDF"}
                     </button>
                 </div>
 
@@ -182,8 +231,8 @@ const ListaCompras = () => {
                 </div>
 
                 <div className="lista-compras-resumo-card">
-                    <span>Valor total estimado</span>
-                    <strong>{formatarMoeda(lista.valor_total_estimado)}</strong>
+                    <span>Itens selecionados para compra</span>
+                    <strong>{itensSelecionados}</strong>
                 </div>
 
             </div>
@@ -220,12 +269,10 @@ const ListaCompras = () => {
                             <thead>
                                 <tr>
                                     <th>Item</th>
-                                    <th>Status</th>
+                                    <th>Alerta</th>
                                     <th>Estoque atual</th>
                                     <th>Estoque mínimo</th>
                                     <th>Comprar</th>
-                                    <th>Valor unitário</th>
-                                    <th>Subtotal</th>
                                 </tr>
                             </thead>
 
@@ -240,7 +287,7 @@ const ListaCompras = () => {
                                                     target="_blank"
                                                     rel="noreferrer"
                                                 >
-                                                    Ver referência
+                                                    Abrir referência
                                                 </a>
                                             )}
                                         </td>
@@ -265,15 +312,25 @@ const ListaCompras = () => {
                                             {item.unidade_medida}
                                         </td>
 
-                                        <td className="lista-compras-comprar">
-                                            {formatarNumero(item.quantidade_sugerida)}{" "}
-                                            {item.unidade_medida}
-                                        </td>
-
-                                        <td>{formatarMoeda(item.preco_unitario)}</td>
-
-                                        <td className="lista-compras-subtotal">
-                                            {formatarMoeda(item.valor_estimado)}
+                                        <td>
+                                            <div className="lista-compras-compra-campo">
+                                                <input
+                                                    type="number"
+                                                    min="0"
+                                                    step="0.01"
+                                                    inputMode="decimal"
+                                                    value={quantidades[item.id] ?? ""}
+                                                    onChange={(e) =>
+                                                        alterarQuantidade(item.id, e.target.value)
+                                                    }
+                                                    aria-label={`Quantidade a comprar de ${item.nome}`}
+                                                />
+                                                <span>{item.unidade_medida}</span>
+                                            </div>
+                                            <small className="lista-compras-sugestao">
+                                                Sugestão: {formatarNumero(item.quantidade_sugerida)}{" "}
+                                                {item.unidade_medida}
+                                            </small>
                                         </td>
                                     </tr>
                                 ))}

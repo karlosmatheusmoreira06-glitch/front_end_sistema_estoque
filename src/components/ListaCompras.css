@@ -227,15 +227,46 @@
     text-decoration: underline;
 }
 
-.lista-compras-comprar {
-    color: #172033 !important;
-    font-weight: 700;
+/* ===== CAMPO DE QUANTIDADE A COMPRAR ===== */
+
+.lista-compras-compra-campo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.lista-compras-compra-campo input {
+    width: 110px;
+    padding: 9px 10px;
+    border: 1px solid #dbe3ef;
+    border-radius: 9px;
+    background: #ffffff;
+    color: #172033;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 650;
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lista-compras-compra-campo input:focus {
+    border-color: #60a5fa;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.10);
+}
+
+.lista-compras-compra-campo span {
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 600;
     white-space: nowrap;
 }
 
-.lista-compras-subtotal {
-    color: #172033 !important;
-    font-weight: 700;
+.lista-compras-sugestao {
+    display: block;
+    margin-top: 4px;
+    color: #94a3b8;
+    font-size: 11px;
     white-space: nowrap;
 }
 
