@@ -13,6 +13,7 @@ import {
 import { Link } from "react-router-dom";
 
 import CardDashboard from "./CardDashboard";
+import { formatarQuantidade } from "../utils/unidade";
 import "./Dashboard.css";
 import { useNavigate } from "react-router-dom";
 
@@ -278,7 +279,7 @@ const Dashboard = () => {
                                     </td>
 
                                     <td className={`dashboard-quantidade-${status}`}>
-                                        {quantidade.toLocaleString("pt-BR")}
+                                        {formatarQuantidade(quantidade, item.unidade_medida)}
 
                                         {quantidade <= 0 && (
                                             <span className="dashboard-tag-sem-estoque">
@@ -289,7 +290,7 @@ const Dashboard = () => {
 
                                     <td>
                                         {estoqueMinimo > 0
-                                            ? estoqueMinimo.toLocaleString("pt-BR")
+                                            ? formatarQuantidade(estoqueMinimo, item.unidade_medida)
                                             : "-"}
                                     </td>
 

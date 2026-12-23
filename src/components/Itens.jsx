@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import BotaoVoltar from "./BotaoVoltar";
+import { formatarQuantidade } from "../utils/unidade";
 import "./Itens.css"
 
 const API_URL = "https://sistema-estoque-resourcify.onrender.com/itens";
@@ -557,7 +558,7 @@ const Itens = () => {
                                 <input
                                     type="number"
                                     min="0"
-                                    step="1"
+                                    step={unidadeInteira(unidade_medida) ? "1" : "0.01"}
                                     value={estoque_minimo}
                                     onChange={(e) =>
                                         setEstoqueMinimo(e.target.value)
@@ -783,8 +784,9 @@ const Itens = () => {
                                             <div>
                                                 <dt>Quantidade</dt>
                                                 <dd className={`item-card-quantidade-${status}`}>
-                                                    {quantidade.toLocaleString(
-                                                        "pt-BR"
+                                                    {formatarQuantidade(
+                                                        quantidade,
+                                                        item.unidade_medida
                                                     )}{" "}
                                                     {item.unidade_medida}
                                                 </dd>
@@ -801,8 +803,9 @@ const Itens = () => {
                                                 <div>
                                                     <dt>Estoque mínimo</dt>
                                                     <dd>
-                                                        {estoqueMinimo.toLocaleString(
-                                                            "pt-BR"
+                                                        {formatarQuantidade(
+                                                            estoqueMinimo,
+                                                            item.unidade_medida
                                                         )}{" "}
                                                         {item.unidade_medida}
                                                     </dd>

@@ -32,6 +32,7 @@ import {
 } from "recharts";
 
 import BotaoVoltar from "./BotaoVoltar";
+import { formatarQuantidade, unidadeInteira } from "../utils/unidade";
 import "./Relatorios.css";
 
 const API_URL = "https://sistema-estoque-resourcify.onrender.com/relatorios";
@@ -711,8 +712,18 @@ const Relatorios = () => {
                                                 <td className="relatorios-celula-vermelha">
                                                     {formatarNumero(item.saidas)}
                                                 </td>
-                                                <td>{formatarNumero(item.quantidade_entradas)}</td>
-                                                <td>{formatarNumero(item.quantidade_saidas)}</td>
+                                                <td>
+                                                    {formatarQuantidade(
+                                                        item.quantidade_entradas,
+                                                        item.unidade_medida
+                                                    )}
+                                                </td>
+                                                <td>
+                                                    {formatarQuantidade(
+                                                        item.quantidade_saidas,
+                                                        item.unidade_medida
+                                                    )}
+                                                </td>
                                                 <td>
                                                     <strong>
                                                         {formatarNumero(item.entradas + item.saidas)}

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import BotaoVoltar from "./BotaoVoltar";
+import { formatarQuantidade, unidadeInteira } from "../utils/unidade";
 import "./ListaCompras.css";
 
 const API_URL = "https://sistema-estoque-resourcify.onrender.com/itens";
@@ -93,7 +94,10 @@ const ListaCompras = () => {
             // Preenche a quantidade a comprar com a sugestão (mínimo - atual).
             const quantidadesIniciais = {};
             for (const item of itens) {
-                quantidadesIniciais[item.id] = String(item.quantidade_sugerida ?? "");
+                const sugestao = item.quantidade_sugerida;
+                quantidadesIniciais[item.id] = unidadeInteira(item.unidade_medida)
+                    ? String(Math.round(Number(sugestao ?? 0)))
+                    : String(sugestao ?? "");
             }
             setQuantidades(quantidadesIniciais);
         } catch (error) {
@@ -214,6 +218,19 @@ const ListaCompras = () => {
 
         if (quantidadeInvalida) {
             setErro("Informe quantidades de compra válidas (zero ou positivas).");
+            return;
+        }
+
+        const itemComDecimal = lista.itens.find(
+            (item) =>
+                unidadeInteira(item.unidade_medida) &&
+                !Number.isInteger(Number(quantidades[item.id] ?? 0))
+        );
+
+        if (itemComDecimal) {
+            setErro(
+                `O item "${itemComDecimal.nome}" é medido em ${itemComDecimal.unidade_medida} e aceita apenas quantidade inteira.`
+            );
             return;
         }
 
@@ -461,12 +478,18 @@ const ListaCompras = () => {
                                         </td>
 
                                         <td>
-                                            {formatarNumero(item.quantidade)}{" "}
+                                            {formatarQuantidade(
+                                                item.quantidade,
+                                                item.unidade_medida
+                                            )}{" "}
                                             {item.unidade_medida}
                                         </td>
 
                                         <td>
-                                            {formatarNumero(item.estoque_minimo)}{" "}
+                                            {formatarQuantidade(
+                                                item.estoque_minimo,
+                                                item.unidade_medida
+                                            )}{" "}
                                             {item.unidade_medida}
                                         </td>
 
@@ -475,8 +498,16 @@ const ListaCompras = () => {
                                                 <input
                                                     type="number"
                                                     min="0"
-                                                    step="0.01"
-                                                    inputMode="decimal"
+                                                    step={
+                                                        unidadeInteira(item.unidade_medida)
+                                                            ? "1"
+                                                            : "0.01"
+                                                    }
+                                                    inputMode={
+                                                        unidadeInteira(item.unidade_medida)
+                                                            ? "numeric"
+                                                            : "decimal"
+                                                    }
                                                     value={quantidades[item.id] ?? ""}
                                                     onChange={(e) =>
                                                         alterarQuantidade(item.id, e.target.value)
@@ -486,7 +517,11 @@ const ListaCompras = () => {
                                                 <span>{item.unidade_medida}</span>
                                             </div>
                                             <small className="lista-compras-sugestao">
-                                                Sugestão: {formatarNumero(item.quantidade_sugerida)}{" "}
+                                                Sugestão:{" "}
+                                                {formatarQuantidade(
+                                                    item.quantidade_sugerida,
+                                                    item.unidade_medida
+                                                )}{" "}
                                                 {item.unidade_medida}
                                             </small>
                                         </td>
